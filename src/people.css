@@ -42,7 +42,7 @@
 .pp-proj { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; } .pp-proj .chip { padding: 1px 9px; font-size: 12px; }
 .pp-act { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
 .pp-foot { margin: -4px 4px 24px; }
-.pp-dialog { width: min(520px, 100%); } .pp-dialog.wide { width: min(620px, 100%); }
+.pp-dialog { width: min(520px, 100%); max-height: calc(100dvh - 48px); overflow-y: auto; }  /* taller than a short phone: scroll inside, never cut off */ .pp-dialog.wide { width: min(620px, 100%); }
 .pp-dialog h3 { font-size: 18px; margin-bottom: 4px; }
 .actions.end { justify-content: flex-end; margin-top: 6px; }
 .pp-roleopts, .pp-projects { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; } .pp-roleopts legend, .pp-projects legend { font-size: 13px; color: var(--text2); padding: 0; margin-bottom: 6px; }
@@ -52,6 +52,9 @@
 .pp-projects { max-height: 150px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; } .pp-projects legend { padding: 0 4px; margin-left: -4px; }
 .form .pp-check, .pp-check { display: flex; gap: 9px; align-items: center; font-size: 14px; color: var(--text); cursor: pointer; }
 .pp-warn { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; color: var(--accent-text); background: var(--accent-bg); border-radius: 10px; padding: 10px 12px; } .pp-warn svg { flex: none; margin-top: 1px; }
+.pp-pass { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.pp-pass .actions { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
+.pp-pass-own { display: flex; gap: 8px; align-items: center; margin-top: 4px; } .pp-pass-own input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 13px; }
 .pp-danger { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
 .pp-copy { margin: 12px 0; } .pp-copy-h { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text2); margin-bottom: 6px; }
 .pp-copy input { width: 100%; font-family: var(--mono); font-size: 12.5px; }

@@ -9,7 +9,7 @@ import { PageHeader, Skeleton, useTitle } from '../ui'
 
 const day = (ts) => new Date(ts * 1000).toLocaleDateString([], { day: 'numeric', month: 'long' })
 const article = (w) => (/^[aeiou]/i.test(w) ? 'an' : 'a')
-const STATUS = { active: '', temporary_password: 'Has not signed in yet' }
+const STATUS = { active: '', temporary_password: 'On a temporary password' }  // a new person, or one whose password was reset: either way they pick their own at the next sign-in
 
 /** The humans in the company: owners, admins and members. (The AI employees are on the Team page.) */
 export default function People() {
@@ -195,10 +195,27 @@ function LinkDialog({ made, company, role, onClose }) {
 }
 
 function EditDialog({ person, onClose, onDone }) {
+  const auth = useAuth()
   const toast = useToast()
   const confirm = useConfirm()
   const [f, setF] = useState({ name: person.name, title: person.title, role: person.role })
   const [busy, setBusy] = useState(false)
+  const [own, setOwn] = useState(null) // null: not choosing a password; otherwise what the admin has typed
+  const [temp, setTemp] = useState(null) // the temporary password to hand over
+  const first = person.name.trim().split(/\s+/)[0]
+  const resetPassword = async (chosen) => {
+    const ok = await confirm({
+      title: `Reset ${first}’s password?`, confirm: 'Reset password',
+      body: 'They are signed out everywhere. They sign in with the new password and choose their own straight away.',
+    })
+    if (!ok) return
+    setBusy(true)
+    try {
+      const r = await api.post(`/people/${person.id}/password`, { password: chosen })
+      if (r.temporary_password) setTemp(r.temporary_password)
+      else { toast.ok(`${first}’s password was changed. They choose their own when they next sign in.`); onDone() }
+    } catch (x) { toast.err(x.message) } finally { setBusy(false) }
+  }
   const save = async (e) => {
     e.preventDefault(); setBusy(true)
     try {
@@ -217,6 +234,17 @@ function EditDialog({ person, onClose, onDone }) {
     if (!ok) return
     try { await api.del(`/people/${person.id}?keep_files=${keep}`); toast.ok(`${person.name} was removed.`); onDone() } catch (x) { toast.err(x.message) }
   }
+  if (temp) {
+    const message = `Hi ${first},\n\n${auth.name} has reset your password for ${auth.workspace?.name || 'your company'} on Deskmates.\n\nSign in at ${window.location.origin} with ${person.email} and this temporary password:\n${temp}\n\nYou will be asked to choose your own password straight away.`
+    return (
+      <Dialog title="Temporary password ready" onClose={onDone} wide>
+        <p className="muted">Give this to <b>{person.email}</b>. Nothing is emailed for you, so you choose how they get it. It is only shown now.</p>
+        <CopyRow label="Temporary password" value={temp} />
+        <CopyRow label="A message you can paste" value={message} multiline />
+        <div className="actions end"><button className="btn solid" onClick={onDone}>Done</button></div>
+      </Dialog>
+    )
+  }
   return (
     <Dialog title={`Manage ${person.name}`} onClose={onClose}>
       <form className="form" onSubmit={save}>
@@ -228,6 +256,19 @@ function EditDialog({ person, onClose, onDone }) {
         {f.role !== person.role && <p className="pp-warn"><Icon name="info" size={15} /> Changing the role signs them out. They sign in again to get the new access.</p>}
         <div className="actions end"><button type="button" className="btn" onClick={onClose}>Close</button><button className="btn solid" disabled={busy || !f.name.trim()}>Save</button></div>
       </form>
+      <div className="pp-pass">
+        <b>Password</b>
+        <p className="muted small">Locked out or forgotten? Give {first} a new password. You will see it once, to pass on to them.</p>
+        {own === null
+          ? <div className="actions"><button className="btn" disabled={busy} onClick={() => resetPassword('')}>Create a temporary password</button><button className="link" onClick={() => setOwn('')}>Choose one myself</button></div>
+          : (
+            <form className="pp-pass-own" onSubmit={(e) => { e.preventDefault(); resetPassword(own) }}>
+              <input autoFocus autoComplete="off" value={own} onChange={(e) => setOwn(e.target.value)} placeholder="At least 12 characters" aria-label={`New password for ${person.name}`} />
+              <button className="btn solid" disabled={busy || !own}>Set password</button>
+              <button type="button" className="link" onClick={() => setOwn(null)}>Cancel</button>
+            </form>
+          )}
+      </div>
       <div className="pp-danger">
         <b>Remove from the company</b>
         <p className="muted small">They lose access straight away. You choose what happens to their own files.</p>
